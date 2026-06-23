@@ -5,6 +5,8 @@ const glow = document.querySelector(".cursor-glow");
 const revealItems = document.querySelectorAll(".reveal");
 const capabilityButtons = document.querySelectorAll(".capability");
 const capabilityCopy = document.querySelector(".capability-copy");
+const explodedView = document.querySelector("[data-exploded]");
+const explodedParts = explodedView ? explodedView.querySelectorAll(".exploded-part") : [];
 
 function updateScrollMeter() {
   const scrollable = document.documentElement.scrollHeight - window.innerHeight;
@@ -12,8 +14,51 @@ function updateScrollMeter() {
   scrollBar.style.width = `${progress}%`;
 }
 
-window.addEventListener("scroll", updateScrollMeter, { passive: true });
+function clamp(value, min, max) {
+  return Math.min(Math.max(value, min), max);
+}
+
+function updateExplodedView() {
+  if (!explodedView) return;
+
+  const rect = explodedView.getBoundingClientRect();
+  const travel = rect.height - window.innerHeight;
+  const rawProgress = travel > 0 ? (window.innerHeight * 0.18 - rect.top) / travel : 0;
+  const progress = clamp(rawProgress, 0, 1);
+  const easedProgress = 1 - Math.pow(1 - progress, 3);
+
+  explodedView.style.setProperty("--open", easedProgress.toFixed(3));
+  explodedView.style.setProperty("--glow-x", `${28 + easedProgress * 24}%`);
+  explodedView.style.setProperty("--stage-shadow", (0.62 - easedProgress * 0.24).toFixed(3));
+  explodedView.style.setProperty("--stress-opacity", (0.88 - easedProgress * 0.04).toFixed(3));
+  explodedView.style.setProperty("--top-opacity", (0.9 - easedProgress * 0.22).toFixed(3));
+  explodedView.style.setProperty("--callout-opacity", easedProgress.toFixed(3));
+  explodedView.style.setProperty("--callout-y", `${(1 - easedProgress) * 12}px`);
+  explodedView.style.setProperty("--callout-a-left", `${18 + easedProgress * 8}%`);
+  explodedView.style.setProperty("--callout-b-right", `${16 - easedProgress * 4}%`);
+  explodedView.style.setProperty("--callout-c-left", `${34 + easedProgress * 10}%`);
+
+  explodedParts.forEach((part) => {
+    const slide = Number(part.dataset.slide || 0);
+    const lift = Number(part.dataset.lift || 0);
+    const depth = Number(part.dataset.depth || 0);
+    part.style.setProperty("--tx", `${slide * easedProgress}px`);
+    part.style.setProperty("--ty", `${lift * easedProgress}px`);
+    part.style.setProperty("--tz", `${depth * easedProgress}px`);
+    part.style.setProperty("--rx", `${58 - easedProgress * 14}deg`);
+    part.style.setProperty("--rz", `${-28 + easedProgress * 15}deg`);
+  });
+}
+
+function handleScroll() {
+  updateScrollMeter();
+  updateExplodedView();
+}
+
+window.addEventListener("scroll", handleScroll, { passive: true });
+window.addEventListener("resize", updateExplodedView);
 updateScrollMeter();
+updateExplodedView();
 
 const observer = new IntersectionObserver(
   (entries) => {
