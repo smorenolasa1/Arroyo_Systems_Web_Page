@@ -5,8 +5,8 @@ const glow = document.querySelector(".cursor-glow");
 const revealItems = document.querySelectorAll(".reveal");
 const capabilityButtons = document.querySelectorAll(".capability");
 const capabilityCopy = document.querySelector(".capability-copy");
-const explodedView = document.querySelector("[data-exploded]");
-const explodedParts = explodedView ? explodedView.querySelectorAll(".exploded-part") : [];
+const heroPart = document.querySelector("[data-hero-part]");
+const heroPanel = document.querySelector(".hero-visual-shell");
 
 function updateScrollMeter() {
   const scrollable = document.documentElement.scrollHeight - window.innerHeight;
@@ -18,47 +18,42 @@ function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
 
-function updateExplodedView() {
-  if (!explodedView) return;
+function viewOpacity(progress, center, spread) {
+  return clamp(1 - Math.abs(progress - center) / spread, 0, 1);
+}
 
-  const rect = explodedView.getBoundingClientRect();
-  const travel = rect.height - window.innerHeight;
-  const rawProgress = travel > 0 ? (window.innerHeight * 0.18 - rect.top) / travel : 0;
-  const progress = clamp(rawProgress, 0, 1);
-  const easedProgress = 1 - Math.pow(1 - progress, 3);
+function updateHeroPart() {
+  if (!heroPart) return;
 
-  explodedView.style.setProperty("--open", easedProgress.toFixed(3));
-  explodedView.style.setProperty("--glow-x", `${28 + easedProgress * 24}%`);
-  explodedView.style.setProperty("--stage-shadow", (0.62 - easedProgress * 0.24).toFixed(3));
-  explodedView.style.setProperty("--stress-opacity", (0.88 - easedProgress * 0.04).toFixed(3));
-  explodedView.style.setProperty("--top-opacity", (0.9 - easedProgress * 0.22).toFixed(3));
-  explodedView.style.setProperty("--callout-opacity", easedProgress.toFixed(3));
-  explodedView.style.setProperty("--callout-y", `${(1 - easedProgress) * 12}px`);
-  explodedView.style.setProperty("--callout-a-left", `${18 + easedProgress * 8}%`);
-  explodedView.style.setProperty("--callout-b-right", `${16 - easedProgress * 4}%`);
-  explodedView.style.setProperty("--callout-c-left", `${34 + easedProgress * 10}%`);
+  const hero = document.querySelector(".hero");
+  const heroStart = hero.offsetTop;
+  const travel = Math.max(hero.offsetHeight - window.innerHeight * 0.48, 1);
+  const progress = clamp((window.scrollY - heroStart) / travel, 0, 1);
+  const viewProgress = clamp(progress * 0.96, 0, 1);
 
-  explodedParts.forEach((part) => {
-    const slide = Number(part.dataset.slide || 0);
-    const lift = Number(part.dataset.lift || 0);
-    const depth = Number(part.dataset.depth || 0);
-    part.style.setProperty("--tx", `${slide * easedProgress}px`);
-    part.style.setProperty("--ty", `${lift * easedProgress}px`);
-    part.style.setProperty("--tz", `${depth * easedProgress}px`);
-    part.style.setProperty("--rx", `${58 - easedProgress * 14}deg`);
-    part.style.setProperty("--rz", `${-28 + easedProgress * 15}deg`);
-  });
+  heroPart.style.setProperty("--view-front", viewOpacity(viewProgress, 0, 0.32).toFixed(3));
+  heroPart.style.setProperty("--view-side", viewOpacity(viewProgress, 0.36, 0.3).toFixed(3));
+  heroPart.style.setProperty("--view-top", viewOpacity(viewProgress, 0.68, 0.3).toFixed(3));
+  heroPart.style.setProperty("--view-iso", viewOpacity(viewProgress, 0.98, 0.34).toFixed(3));
+  heroPart.style.setProperty("--part-x", `${(progress - 0.5) * 24}px`);
+  heroPart.style.setProperty("--part-y", `${42 + progress * 54 + Math.sin(progress * Math.PI) * 10}px`);
+  heroPart.style.setProperty("--part-rotate", `${-1 + progress * 3}deg`);
+  heroPart.style.setProperty("--part-scale", `${0.94 + Math.sin(progress * Math.PI) * 0.04}`);
+
+  if (heroPanel) {
+    heroPanel.style.setProperty("--hero-panel-y", `${progress * Math.min(window.innerHeight * 1.05, 760)}px`);
+  }
 }
 
 function handleScroll() {
   updateScrollMeter();
-  updateExplodedView();
+  updateHeroPart();
 }
 
 window.addEventListener("scroll", handleScroll, { passive: true });
-window.addEventListener("resize", updateExplodedView);
+window.addEventListener("resize", updateHeroPart);
 updateScrollMeter();
-updateExplodedView();
+updateHeroPart();
 
 const observer = new IntersectionObserver(
   (entries) => {
